@@ -1,0 +1,15 @@
+package com.example.airecipeapplication.controller;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+
+//ページ表示制御
+@Controller
+public class WebController {
+	@GetMapping("/")
+	public String index(Model model) {
+		model.addAttribute("title", "AIレシピ生成アプリ");
+        return "index"; 
+	}
+}

@@ -1,0 +1,79 @@
+<!-- index.html - 基本HTMLテンプレート -->
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${title}">AIレシピ生成アプリ</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/css/style.css" rel="stylesheet"> 
+</head>
+<body class="py-5">
+
+    <div class="container col-md-8 col-lg-6">
+        <h1 class="text-center app-title">AIレシピ生成アプリ</h1>
+
+        <div class="card p-4">
+            <form id="recipeForm" onsubmit="return false;">
+                <div class="mb-3">
+                    <label for="ingredients" class="form-label fw-semibold">材料を入力してください：</label>
+                    <input type="text" id="ingredients" name="ingredients" class="form-control form-control-lg"
+                           placeholder="例: 鶏肉, 玉ねぎ, にんじん, じゃがいも">
+                </div>
+                <button type="button" class="btn btn-primary btn-lg w-100" onclick="generateRecipe()">レシピ生成</button>
+            </form>
+
+            <div id="loading" class="text-center mt-4" style="display:none;">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">生成中...</span>
+                </div>
+                <p class="text-secondary mt-2">レシピ生成中です…</p>
+            </div>
+        </div>
+
+        <div class="mt-5">
+            <h4 class="fw-bold mb-3">結果：</h4>
+            <pre id="result" class="p-4"></pre>
+        </div>
+    </div>
+
+    <footer>
+        <p>© 2025 AI Recipe Generator | Created using Spring Boot</p>
+    </footer>
+
+    <script>
+		/**
+		  * 非同期でレシピを生成する関数
+		  * 入力された材料を取得し、バックエンドにPOSTリクエストを送信
+		  * レシピの結果を画面に表示し、通信中はローディングスピナーを表示する
+		*/
+        async function generateRecipe() {
+            const ingredients = document.getElementById("ingredients").value.trim();
+            const result = document.getElementById("result");
+            const loading = document.getElementById("loading");
+
+            result.textContent = "";
+            loading.style.display = "block";
+
+            try {
+                const response = await fetch("/api/recipe/generate", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ ingredients })
+                });
+
+                await new Promise(resolve => setTimeout(resolve, 1200));
+
+                if (!response.ok) throw new Error("サーバーエラーが発生しました");
+
+                const data = await response.json();
+                result.textContent = data.recipe || "レシピを取得できませんでした。";
+            } catch (error) {
+                result.textContent = "通信エラー: " + error.message;
+            } finally {
+                loading.style.display = "none";
+            }
+        }
+    </script>
+
+</body>
+</html>
