@@ -3,6 +3,9 @@ package com.example.airecipeapplication.service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.example.airecipeapplication.exception.InvalidInputException;
+import com.example.airecipeapplication.exception.RecipeGenerationException;
+
 import dev.langchain4j.model.chat.ChatLanguageModel;
 
 @Service
@@ -10,9 +13,37 @@ public class RecipeService {
 	@Autowired
 	private ChatLanguageModel chatModel;
 	
+	// 履歴サービスを追加
+    @Autowired
+    private RecipeHistoryService historyService;
+	
 	public String generateRecipe(String ingredients) {
-        String prompt = createRecipePrompt(ingredients);
-        return chatModel.generate(prompt);
+		// 空入力チェック
+		if(ingredients == null || ingredients.trim().isEmpty()) {
+			throw new InvalidInputException("材料を入力してください");
+		}
+				
+		// 入力が長すぎるチェック
+		if(ingredients.length() > 500) {
+			throw new InvalidInputException("材料の入力が長すぎます（500文字以内で入力してください)");
+		}
+		String prompt = createRecipePrompt(ingredients);
+		String recipe = chatModel.generate(prompt);
+		        
+		// AI応答チェック
+		if(recipe == null || recipe.trim().isEmpty()) {
+		     throw new RecipeGenerationException("AIからの応答が空でした");
+		}       
+		
+		// 履歴に保存
+        try {
+            historyService.saveRecipe(ingredients, recipe);
+            System.out.println("レシピを履歴に保存しました");
+        } catch (Exception e) {
+            System.err.println("履歴保存に失敗しました: " + e.getMessage());
+        }
+        
+        return recipe;
     }
 	
 	private String createRecipePrompt(String ingredients) {
